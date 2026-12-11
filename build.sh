@@ -593,28 +593,31 @@ if [ -n "$aerium_version_arg" ]; then
     }
     echo "[aerium] version code check: $aerium_built_code"
 fi
+AERIUM_EXPECTED_PACKAGE="${AERIUM_EXPECTED_PACKAGE:-com.aeriumbrowser.android}"
+AERIUM_EXPECTED_LABEL="${AERIUM_EXPECTED_LABEL:-Aerium}"
+AERIUM_EXPECTED_PROVIDER="${AERIUM_EXPECTED_PROVIDER:-com.aeriumbrowser.android.ui.AeriumUiProvider}"
 if [ -n "${AERIUM_UI_DIR:-}" ] && [ "$AERIUM_PACKAGE" = aab ]; then
     bundletool=third_party/android_build_tools/bundletool/cipd/bundletool.jar
     bundle_package=$(java -jar "$bundletool" dump manifest --bundle "$SCRIPT_DIR/release/$FINAL_NAME" \
         --xpath /manifest/@package 2>/dev/null | tr -d '[:space:]')
-    [ "$bundle_package" = com.aeriumbrowser.android ] \
-        || { echo "[aerium] FATAL: the bundle is not com.aeriumbrowser.android" >&2; exit 1; }
-    if grep -q '^com.aeriumbrowser.android.ui.AeriumUiProvider ->' "$UNSIGNED_APK.mapping" 2>/dev/null; then
+    [ "$bundle_package" = "$AERIUM_EXPECTED_PACKAGE" ] \
+        || { echo "[aerium] FATAL: the bundle is not $AERIUM_EXPECTED_PACKAGE" >&2; exit 1; }
+    if grep -q "^${AERIUM_EXPECTED_PROVIDER} ->" "$UNSIGNED_APK.mapping" 2>/dev/null; then
         echo "[aerium] bundle check: package and UI layer present"
     else
-        echo "[aerium] WARNING: the UI layer was not found in the R8 mapping"
+        echo "[aerium] WARNING: the UI layer ($AERIUM_EXPECTED_PROVIDER) was not found in the R8 mapping"
     fi
 elif [ -n "${AERIUM_UI_DIR:-}" ]; then
     aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n1)
     badging=$("$aapt2" dump badging "$SCRIPT_DIR/release/$FINAL_NAME" 2>/dev/null || true)
-    grep -q "^package: name='com.aeriumbrowser.android'" <<<"$badging" \
-        || { echo "[aerium] FATAL: the apk is not com.aeriumbrowser.android" >&2; exit 1; }
-    grep -q "^application-label:'Aerium'" <<<"$badging" \
-        || { echo "[aerium] FATAL: the apk is not labelled Aerium" >&2; exit 1; }
-    if grep -q '^com.aeriumbrowser.android.ui.AeriumUiProvider ->' "$UNSIGNED_APK.mapping" 2>/dev/null; then
-        echo "[aerium] apk check: Aerium label, package and UI layer present"
+    grep -q "^package: name='$AERIUM_EXPECTED_PACKAGE'" <<<"$badging" \
+        || { echo "[aerium] FATAL: the apk is not $AERIUM_EXPECTED_PACKAGE" >&2; exit 1; }
+    grep -q "^application-label:'$AERIUM_EXPECTED_LABEL'" <<<"$badging" \
+        || { echo "[aerium] FATAL: the apk is not labelled $AERIUM_EXPECTED_LABEL" >&2; exit 1; }
+    if grep -q "^${AERIUM_EXPECTED_PROVIDER} ->" "$UNSIGNED_APK.mapping" 2>/dev/null; then
+        echo "[aerium] apk check: $AERIUM_EXPECTED_LABEL label, package and UI layer present"
     else
-        echo "[aerium] WARNING: the UI layer was not found in the R8 mapping"
+        echo "[aerium] WARNING: the UI layer ($AERIUM_EXPECTED_PROVIDER) was not found in the R8 mapping"
     fi
 fi
 

@@ -1,0 +1,89 @@
+# Copyright 2026 Etched Browser
+# SPDX-License-Identifier: GPL-3.0-only
+
+name: Etched Phase 0 Spike
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'core-only (stock core U4 spike) or etched-ui (with Etched UI layer)'
+        type: choice
+        options:
+          - core-only
+          - etched-ui
+        default: core-only
+      ui_repo:
+        description: 'Etched UI GitHub repo (owner/name) when mode=etched-ui'
+        type: string
+        required: false
+        default: 'Burhanverse/etched'
+      ui_ref:
+        description: 'Etched UI branch or tag when mode=etched-ui'
+        type: string
+        required: false
+        default: 'main'
+      arch:
+        description: 'Target architecture'
+        type: choice
+        options:
+          - arm64
+          - x64
+        default: arm64
+      fresh:
+        description: 'Ignore saved build tree and start fresh'
+        type: boolean
+        required: false
+        default: false
+      resume_run_id:
+        description: 'Resume from a previous workflow run id'
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: write
+
+env:
+  AERIUM_FLAVOR: ${{ inputs.mode == 'etched-ui' && 'full' || 'core' }}
+  AERIUM_UI_DIR: ${{ inputs.mode == 'etched-ui' && format('{0}/ui', github.workspace) || '' }}
+  AERIUM_APK_BASE: ${{ inputs.mode == 'etched-ui' && 'etched' || 'aerium-core' }}
+  AERIUM_EXPECTED_PACKAGE: 'com.etched.browser'
+  AERIUM_EXPECTED_LABEL: 'Etched'
+  AERIUM_EXPECTED_PROVIDER: 'com.etched.browser.bridge.EtchedUiService'
+  AERIUM_KIND: 'beta'
+
+concurrency:
+  group: etched-spike-${{ inputs.mode }}-${{ inputs.arch || 'arm64' }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  stage-1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    continue-on-error: true
+    outputs:
+      finished: ${{ steps.stage.outputs.finished }}
+      deterministic: ${{ steps.stage.outputs.deterministic }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+      - name: Check out Etched UI layer
+        if: ${{ inputs.mode == 'etched-ui' }}
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ inputs.ui_repo }}
+          ref: ${{ inputs.ui_ref }}
+          path: ui
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Stage 1
+        id: stage
+        uses: ./.github/actions/stage
+        with:
+          finished: 'false'
+          from_artifact: ${{ inputs.fresh == true && 'never' || 'auto' }}
+          restore_run_id: ${{ inputs.resume_run_id || '' }}
+          arch: ${{ inputs.arch || 'arm64' }}
