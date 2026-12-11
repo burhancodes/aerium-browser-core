@@ -233,7 +233,7 @@ EOF
             echo "$extra_arg" >> out/Default/args.gn
         done <<< "$AERIUM_EXTRA_ARGS"
     fi
-    if [ -n "${AERIUM_UI_DIR:-}" ]; then
+    if [ -n "${AERIUM_UI_DIR:-}" ] && [ "${AERIUM_PUBLIC_UI:-0}" != "1" ]; then
         gn gen out/Default > "$SCRIPT_DIR/gn_gen.log" 2>&1 || {
             echo "[aerium] FATAL: gn gen failed, the log is in the encrypted failure marker" >&2
             exit 1
@@ -330,7 +330,7 @@ if [ -n "$aerium_args_changed" ] \
     if [ -n "$aerium_version_arg" ]; then
         echo "$aerium_version_arg" >> out/Default/args.gn
     fi
-    if [ -n "${AERIUM_UI_DIR:-}" ]; then
+    if [ -n "${AERIUM_UI_DIR:-}" ] && [ "${AERIUM_PUBLIC_UI:-0}" != "1" ]; then
         gn gen out/Default > "$SCRIPT_DIR/gn_gen.log" 2>&1 || {
             echo "[aerium] FATAL: gn gen failed, the log is in the encrypted failure marker" >&2
             exit 1
@@ -547,7 +547,7 @@ if [ $MODE_CI = 1 ]; then
         # downloading the multi-GB resume artifact and looking inside it.
         if [ -f out/Default/siso_output ]; then
             echo "[aerium] --- tail of out/Default/siso_output (last 200 lines) ---"
-            if [ -n "${AERIUM_UI_DIR:-}" ]; then
+            if [ -n "${AERIUM_UI_DIR:-}" ] && [ "${AERIUM_PUBLIC_UI:-0}" != "1" ]; then
                 echo "[aerium] $(grep -cE ': (fatal )?error:' out/Default/siso_output) compile errors, the details are in the encrypted failure marker"
             else
                 tail -n 200 out/Default/siso_output || true

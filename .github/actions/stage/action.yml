@@ -404,7 +404,7 @@ runs:
           echo "stage_run_id=$GITHUB_RUN_ID"
           echo "commit=$GITHUB_SHA"
         } > "$GITHUB_WORKSPACE/stage-status/build-error.txt"
-        if [ -n "${AERIUM_UI_DIR:-}" ]; then
+        if [ -n "${AERIUM_UI_DIR:-}" ] && [ "${AERIUM_PUBLIC_UI:-0}" != "1" ]; then
           DETAILS="$GITHUB_WORKSPACE/stage-details"
           rm -rf "$DETAILS"
           mkdir -p "$DETAILS"
@@ -465,7 +465,7 @@ runs:
         set +e
         set +o pipefail
         cd "$GITHUB_WORKSPACE"
-        if [ -n "${AERIUM_UI_DIR:-}" ]; then
+        if [ -n "${AERIUM_UI_DIR:-}" ] && [ "${AERIUM_PUBLIC_UI:-0}" != "1" ]; then
           echo "Full build: stage diagnostics are kept in the encrypted failure marker."
           exit 0
         fi
